@@ -12,12 +12,25 @@ Requires Node.js 22 or newer. No runtime packages or CAD vendor SDKs are needed.
 
 The synthetic T-joint example returns four fillet candidates: two 60 mm edges and two 10 mm edges.
 
+## Import a Wavefront OBJ
+
+Export your own geometry as triangulated OBJ from CAD or a mesh editor. Keep each physical part as a separate object (an OBJ o record), preserve shared position indices and use consistent outward normals. This offline import does not modify the source file.
+
+    node src/cli.mjs examples/t-joint.obj --units mm
+    node src/cli.mjs examples/t-joint.obj --units mm --inspect
+
+OBJ has no standard unit convention, so choose mm, cm, m or in explicitly. Use --split group only when g records genuinely identify separate physical bodies. The diagnostic report identifies boundary edges, non-manifold edges, conflicting face winding, duplicate vertex positions, and degenerate triangles. Inspect mode reports issues without running detection. Diagnostic counts are not proof that the geometry is valid or safe.
+
+The current OBJ importer accepts triangular faces only, including negative position indices and slash-form face references. Triangulate n-gons before export. Texture, material and normal declarations are ignored; geometry normals are calculated from face winding. The library does not automatically repair the mesh.
+
 ## API
 
     import { detectSeams } from "./src/index.mjs";
     const candidates = detectSeams(bodies, { maxGap: 0.5, minLength: 5 });
 
 Each body has a unique string id, vertices as [x,y,z] millimetre triples, and triangles as indexes into the vertices. Neighboring faces must share vertex indexes, and triangles must consistently wind outward. See examples/t-joint.json for a complete generated assembly.
+
+The package also exports parseOBJ and inspectMesh from weldgen-core/mesh-io (or ./src/mesh-io.mjs locally). parseOBJ returns the assembly in mm; inspectMesh returns one topology report per body.
 
 Each result contains sourceBody, targetBody, start, end, length, gap, jointAngle, baseNormal, sideNormal and classification. Candidate coordinates are projected onto the target face.
 
@@ -58,4 +71,4 @@ See CONTRIBUTING.md. Issues describing reproducible geometric cases and syntheti
 
 ## License
 
-MIT, pending the maintainer's confirmation that publication under that license is authorized. No private customer files, robot programs, calibration, vendor code, or real production geometry are included.
+MIT. See LICENSE. No private customer files, robot programs, calibration, vendor code, or real production geometry are included.
