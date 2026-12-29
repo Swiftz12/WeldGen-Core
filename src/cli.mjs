@@ -3,9 +3,10 @@ import {readFile} from "node:fs/promises";
 import {extname} from "node:path";
 import {detectSeams} from "./index.mjs";
 import {parseOBJ,inspectMesh} from "./mesh-io.mjs";
+import {analyzeCad} from "./cad.mjs";
 const args=process.argv.slice(2);
 if(args.includes("--help")||args.length===0){
-  console.log("Usage: weldgen-core <mesh.json|mesh.obj> [--units mm|cm|m|in] [--split object|group] [--inspect]\nOBJ must have triangulated faces and separate object (or group) records. JSON already uses mm.");
+  console.log("Usage: weldgen-core <mesh.json|mesh.obj|part.step|part.iges> [--units mm|cm|m|in] [--split object|group] [--inspect]\nOBJ must have triangulated faces and separate object (or group) records. JSON and CAD output use mm.");
 } else {
   try {
     let path,units,split,inspectOnly=false;
@@ -19,8 +20,16 @@ if(args.includes("--help")||args.length===0){
       else path=arg;
     }
     if(!path)throw new Error("expected a mesh path");
-    const text=await readFile(path,"utf8");
     const extension=extname(path).toLowerCase();
+    if([".stp",".step",".igs",".iges"].includes(extension)){
+      if(units||split)throw new Error("OBJ-only options used with CAD");
+      const {default:createOCCT}=await import("occt-import-js");
+      // OCCT logs IGES diagnostics to stdout by default; keep CLI JSON parseable.
+      const result=await analyzeCad(await createOCCT({print:message=>console.error(message)}),await readFile(path),path);
+      const {bodies,candidates,...meta}=result;
+      console.log(JSON.stringify({...meta,diagnostics:inspectMesh(bodies),warnings:["Review CAD-derived candidates before use."],...(inspectOnly?{}:{candidates})},null,2));
+    }else{
+    const text=await readFile(path,"utf8");
     let bodies,options;
     if(extension===".obj"){
       if(!units)throw new Error("OBJ has no standard units; specify --units mm|cm|m|in");
@@ -28,10 +37,11 @@ if(args.includes("--help")||args.length===0){
     }else if(extension===".json"){
       if(units||split)throw new Error("OBJ-only options used with JSON");
       ({bodies,options}=JSON.parse(text));
-    }else throw new Error("unsupported file extension; use .json or .obj");
+    }else throw new Error("unsupported file extension; use .json, .obj, .step or .iges");
     const diagnostics=inspectMesh(bodies);
     const warnings=diagnostics.filter(d=>d.boundaryEdges||d.nonManifoldEdges||d.windingConflicts||d.repeatedVertexPositions||d.degenerateTriangles)
       .map(d=>"Topology requires review: "+d.bodyId);
     console.log(JSON.stringify({units:"mm",diagnostics,warnings,...(inspectOnly?{}:{candidates:detectSeams(bodies,options)})},null,2));
+    }
   } catch(e){console.error("weldgen-core: "+e.message);process.exitCode=1;}
 }

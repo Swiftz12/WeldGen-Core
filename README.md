@@ -1,16 +1,32 @@
 # WeldGen Core
 
-**Offline 3D seam-candidate discovery for indexed meshes.** A compact, dependency-free research library for geometric inspection of assemblies. It is not a robot controller.
+**Offline 3D seam-candidate discovery for CAD and indexed meshes.** A research library and local 3D studio for geometric inspection of assemblies. It is not a robot controller.
 
 ## Quick start
 
-Requires Node.js 22 or newer. No runtime packages or CAD vendor SDKs are needed.
+Requires Node.js 22 or newer. No proprietary CAD SDK or account is required. CAD import uses OpenCascade WASM through `occt-import-js`; the local studio uses Three.js.
 
+    npm ci
     npm test
     npm run demo
     node src/cli.mjs examples/t-joint.json
 
 The synthetic T-joint example returns four fillet candidates: two 60 mm edges and two 10 mm edges.
+
+## Interactive studio
+
+    npm run studio
+
+Open http://127.0.0.1:4173 and choose **Open demo** or a local STEP, IGES, triangulated OBJ, or WeldGen JSON file. The viewport supports orbiting, panning, click-to-focus, fit-to-view, individual weld selection and exporting selected candidates as JSON. Shift-click a visible surface near a candidate to toggle it. CAD conversion and geometry analysis run in a browser worker; the local server only supplies static application files. The file stays in the browser, and no account or external service is used at runtime. OBJ units must match the source (the default studio setting is mm).
+
+## Import STEP and IGES
+
+    node src/cli.mjs part.step
+    node src/cli.mjs part.igs --inspect
+
+The CAD pipeline reuses the original WeldGen geometry engine: OpenCascade triangulation retains CAD face IDs, the engine joins coincident vertices, reconstructs connected bodies, groups planar/curved regions, clips sharp edges against neighboring planar faces and merges collinear candidates. CAD output uses millimetres. Its defaults (minimum length 15 mm, plane tolerance 0.6 mm) differ from the original indexed-mesh detector; it is a separate pipeline rather than a change to the existing mesh API.
+
+The generic CAD geometry, camera controls and weld-selection helpers are adapted from the original WeldGen project. No cell layouts, robot models, real measurements, industrial backups or CAD examples were imported into this open-source edition. The third-party libraries are installed separately under their own licenses (Three.js MIT, occt-import-js LGPL-2.1); see their package documentation and license files. The actual CAD importer is exercised with a generic upstream cube fixture from the installed dependency.
 
 ## Import a Wavefront OBJ
 
@@ -31,6 +47,8 @@ The current OBJ importer accepts triangular faces only, including negative posit
 Each body has a unique string id, vertices as [x,y,z] millimetre triples, and triangles as indexes into the vertices. Neighboring faces must share vertex indexes, and triangles must consistently wind outward. See examples/t-joint.json for a complete generated assembly.
 
 The package also exports parseOBJ and inspectMesh from weldgen-core/mesh-io (or ./src/mesh-io.mjs locally). parseOBJ returns the assembly in mm; inspectMesh returns one topology report per body.
+
+For native CAD, use `analyzeCad(occt, bytes, filename, { minLength: 15, planeTolerance: 0.6 })` from `weldgen-core/cad`. Pass an initialized OpenCascade importer and `Uint8Array` of STEP/IGES data. The result includes reconstructed bodies, CAD regions count, units and normalized geometric candidates. See the [OpenCascade importer API](https://github.com/kovacsv/occt-import-js#how-to-use) for initialization.
 
 Each result contains sourceBody, targetBody, start, end, length, gap, jointAngle, baseNormal, sideNormal and classification. Candidate coordinates are projected onto the target face.
 
@@ -60,7 +78,7 @@ Unlike fixed-step point sampling, analytic clipping can detect short support int
 ## Limitations and safety
 
 - Handles straight fillet-like candidates on triangulated support surfaces, not curved seams, arbitrary butt joints, assembly semantics, occlusion, or physical weldability.
-- Does not weld unwelded mesh vertices, heal nonmanifold topology, or merge across separate source edges. Consistent mesh winding is required.
+- The indexed OBJ/JSON detector does not weld unwelded mesh vertices, heal nonmanifold topology, or merge across separate source edges. The CAD pipeline reconstructs connected bodies heuristically, so coincident or non-manifold geometry can produce ambiguous body separation. Consistent winding is required.
 - Bounding-box filtering reduces unnecessary narrow-phase work, but the initial implementation still iterates over target triangles; very large meshes need a spatial index and profiling.
 - Numeric tolerances can produce ambiguous candidates. No claim is made about robot reach, collision clearance, torch orientation, welding parameters, structural integrity or certification.
 - Output is for offline inspection only. Never execute it on industrial equipment. A qualified engineer must validate any downstream fabrication application separately.
