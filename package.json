@@ -1,12 +1,26 @@
 {
   "name": "weldgen-core",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Offline geometric seam candidate detection for indexed 3D meshes",
   "type": "module",
-  "exports": "./src/index.mjs",
-  "bin": {"weldgen-core": "./src/cli.mjs"},
-  "files": ["src", "README.md", "LICENSE"],
-  "engines": {"node": ">=22"},
-  "scripts": {"test": "node --test", "demo": "node src/cli.mjs examples/t-joint.json"},
+  "exports": {
+    ".": "./src/index.mjs",
+    "./mesh-io": "./src/mesh-io.mjs"
+  },
+  "bin": {
+    "weldgen-core": "./src/cli.mjs"
+  },
+  "files": [
+    "src",
+    "README.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "test": "node --test",
+    "demo": "node src/cli.mjs examples/t-joint.json"
+  },
   "license": "MIT"
 }
