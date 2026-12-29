@@ -1,0 +1,9 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>WeldGen Studio</title><link rel="stylesheet" href="/src/studio/style.css">
+<script type="importmap">{"imports":{"three":"/vendor/three/build/three.module.js","three/addons/":"/vendor/three/examples/jsm/"}}</script></head>
+<body><header><div class="brand">WeldGen <span>Studio</span></div><div class="toolbar"><button id="demo">Open demo</button><label class="button primary">Open file<input id="file" type="file" accept=".step,.stp,.iges,.igs,.obj,.json"></label><button id="fit">Fit view</button><button id="export" disabled>Export selected</button></div></header>
+<main><section class="viewport" aria-label="3D assembly viewer"><div id="view"></div><div class="view-note">Drag to orbit · Right drag to pan · Scroll to zoom · Shift-click to toggle a weld</div><div id="empty">Open a CAD file or the demo to inspect a weld assembly.</div></section>
+<aside><h2>Assembly</h2><p id="status" role="status">No file loaded</p><dl><div><dt>Bodies</dt><dd id="bodies">–</dd></div><div><dt>Candidates</dt><dd id="count">–</dd></div><div><dt>Selected</dt><dd id="selected">–</dd></div></dl>
+<label for="units">OBJ units</label><select id="units"><option>mm</option><option>cm</option><option>m</option><option>in</option></select>
+<div class="list-heading"><h2>Weld candidates</h2><button id="toggle" disabled>Clear</button></div><div id="candidates" class="candidate-list"></div><p class="notice">For offline geometry review only. Not a robot program or welding approval.</p></aside></main>
+<script type="module" src="/src/studio/app.mjs"></script></body></html>
